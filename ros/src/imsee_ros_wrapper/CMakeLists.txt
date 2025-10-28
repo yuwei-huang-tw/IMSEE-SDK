@@ -69,7 +69,9 @@ catkin_package(
 
 if(OS_UBUNTU)
   # set(MNN_LIB_DIR ${SDK_DIR}/src/detector/lib/x86-64)
-  set(INDEMIND_LIB_DIR ${SDK_DIR}/lib/x86-64)
+  # set(INDEMIND_LIB_DIR ${SDK_DIR}/lib/x86-64)
+  # ^^^^ it use OpenCV 3.3, or you can use:
+  set(INDEMIND_LIB_DIR ${SDK_DIR}/lib/others/x64-opencv3.4.3)
 else()
   # set(MNN_LIB_DIR ${SDK_DIR}/src/detector/lib/aarch64)
   set(INDEMIND_LIB_DIR ${SDK_DIR}/lib/aarch64)
