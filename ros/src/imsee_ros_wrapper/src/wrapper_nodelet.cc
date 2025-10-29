@@ -56,24 +56,42 @@ public:
     return ros::Time(soft_time_begin + time_sec_double);
   }
 
-  void LoadCameraInfo(CameraParameter param) {
-    sensor_msgs::CameraInfo *camera_info = new sensor_msgs::CameraInfo();
-    camera_info->width = param._width;
-    camera_info->height = param._height;
-    camera_info->distortion_model = "fisheye";
+  void LoadCameraInfo(CameraParameter left_param, CameraParameter right_param) {
+    sensor_msgs::CameraInfo *left_camera_info = new sensor_msgs::CameraInfo();
+    left_camera_info->width = left_param._width;
+    left_camera_info->height = left_param._height;
+    left_camera_info->distortion_model = "fisheye";
     for (size_t i = 0; i < 4; i++) {
-      camera_info->D.push_back(param._D[i]);
+      left_camera_info->D.push_back(left_param._D[i]);
     }
     for (size_t i = 0; i < 9; i++) {
-      camera_info->K.at(i) = param._K[i];
+      left_camera_info->K.at(i) = left_param._K[i];
     }
     for (size_t i = 0; i < 9; i++) {
-      camera_info->R.at(i) = param._R[i];
+      left_camera_info->R.at(i) = left_param._R[i];
     }
     for (size_t i = 0; i < 12; i++) {
-      camera_info->P.at(i) = param._P[i];
+      left_camera_info->P.at(i) = left_param._P[i];
     }
-    camera_info_prt = sensor_msgs::CameraInfoPtr(camera_info);
+    left_camera_info_prt = sensor_msgs::CameraInfoPtr(left_camera_info);
+
+    sensor_msgs::CameraInfo *right_camera_info = new sensor_msgs::CameraInfo();
+    right_camera_info->width = right_param._width;
+    right_camera_info->height = right_param._height;
+    right_camera_info->distortion_model = "fisheye";
+    for (size_t i = 0; i < 4; i++) {
+      right_camera_info->D.push_back(right_param._D[i]);
+    }
+    for (size_t i = 0; i < 9; i++) {
+      right_camera_info->K.at(i) = right_param._K[i];
+    }
+    for (size_t i = 0; i < 9; i++) {
+      right_camera_info->R.at(i) = right_param._R[i];
+    }
+    for (size_t i = 0; i < 12; i++) {
+      right_camera_info->P.at(i) = right_param._P[i];
+    }
+    right_camera_info_prt = sensor_msgs::CameraInfoPtr(right_camera_info);
   }
 
   void publishImages(double time, cv::Mat left, cv::Mat right) {
@@ -85,14 +103,14 @@ public:
     header_l.stamp = hardTimeToSoftTime(time);
     header_l.frame_id = "camera_left_frame";
     auto &&msg_l = cv_bridge::CvImage(header_l, enc::MONO8, left).toImageMsg();
-    camera_info_prt->header.stamp = msg_l->header.stamp;
-    m_left_image_publisher.publish(msg_l, camera_info_prt);
+    left_camera_info_prt->header.stamp = msg_l->header.stamp;
+    m_left_image_publisher.publish(msg_l, left_camera_info_prt);
 
     header_r.stamp = header_l.stamp;
     header_r.frame_id = "camera_right_frame";
     auto &&msg_r = cv_bridge::CvImage(header_r, enc::MONO8, right).toImageMsg();
-    camera_info_prt->header.stamp = msg_r->header.stamp;
-    m_right_image_publisher.publish(msg_r, camera_info_prt);
+    right_camera_info_prt->header.stamp = msg_r->header.stamp;
+    m_right_image_publisher.publish(msg_r, right_camera_info_prt);
   }
 
   void publishImu(ImuData imu) {
@@ -198,8 +216,8 @@ public:
           depth.convertTo(depth, CV_16U, 1000.0);
           auto &&msg =
               cv_bridge::CvImage(header, enc::MONO16, depth).toImageMsg();
-          camera_info_prt->header.stamp = msg->header.stamp;
-          m_depth_publisher.publish(msg, camera_info_prt);
+          left_camera_info_prt->header.stamp = msg->header.stamp;
+          m_depth_publisher.publish(msg, left_camera_info_prt);
         }
       });
       is_published_map[Processor::DEPTH] = true;
@@ -216,8 +234,8 @@ public:
           disparity.convertTo(disparity, CV_8UC1, 255. / (16 * 64));
           auto &&msg =
               cv_bridge::CvImage(header, enc::MONO8, disparity).toImageMsg();
-          camera_info_prt->header.stamp = msg->header.stamp;
-          m_disparity_publisher.publish(msg, camera_info_prt);
+          left_camera_info_prt->header.stamp = msg->header.stamp;
+          m_disparity_publisher.publish(msg, left_camera_info_prt);
         }
       });
       is_published_map[Processor::DISPARITY] = true;
@@ -235,16 +253,16 @@ public:
               header_l.frame_id = "camera_rectified_left_frame";
               auto &&msg_l =
                   cv_bridge::CvImage(header_l, enc::MONO8, left).toImageMsg();
-              camera_info_prt->header.stamp = msg_l->header.stamp;
-              m_rectified_left_image_publisher.publish(msg_l, camera_info_prt);
+              left_camera_info_prt->header.stamp = msg_l->header.stamp;
+              m_rectified_left_image_publisher.publish(msg_l, left_camera_info_prt);
 
               header_r.stamp = header_l.stamp;
               header_r.frame_id = "camera_rectified_right_frame";
               auto &&msg_r =
                   cv_bridge::CvImage(header_r, enc::MONO8, right).toImageMsg();
-              camera_info_prt->header.stamp = msg_r->header.stamp;
+              right_camera_info_prt->header.stamp = msg_r->header.stamp;
               m_rectified_right_image_publisher.publish(
-                  msg_r, sensor_msgs::CameraInfoPtr(camera_info_prt));
+                  msg_r, sensor_msgs::CameraInfoPtr(right_camera_info_prt));
             }
           });
       is_published_map[Processor::RECTIFIED] = true;
@@ -271,8 +289,8 @@ public:
           header.frame_id = "camera_detector_frame";
           auto &&msg =
               cv_bridge::CvImage(header, enc::BGR8, info.img).toImageMsg();
-          camera_info_prt->header.stamp = msg->header.stamp;
-          m_detector_publisher.publish(msg, camera_info_prt);
+          left_camera_info_prt->header.stamp = msg->header.stamp;
+          m_detector_publisher.publish(msg, left_camera_info_prt);
         }
       });
       is_published_map[Processor::DETECTOR] = true;
@@ -345,22 +363,22 @@ public:
     image_transport::ImageTransport it_imsee(nh_);
 
     m_detector_publisher =
-        it_imsee.advertiseCamera("/imsee/image/detector", 1, true);
+        it_imsee.advertiseCamera("/imsee/detector/image_raw", 1, true);
     m_left_image_publisher =
-        it_imsee.advertiseCamera("/imsee/image/left", 1, true);
+        it_imsee.advertiseCamera("/imsee/image/left/image_raw", 1, true);
     m_right_image_publisher =
-        it_imsee.advertiseCamera("/imsee/image/right", 1, true);
+        it_imsee.advertiseCamera("/imsee/image/right/image_raw", 1, true);
     m_rectified_left_image_publisher =
-        it_imsee.advertiseCamera("/imsee/image/rectified/left", 1, true);
+        it_imsee.advertiseCamera("/imsee/image/left/image_rect_raw", 1, true);
     m_rectified_right_image_publisher =
-        it_imsee.advertiseCamera("/imsee/image/rectified/right", 1, true);
+        it_imsee.advertiseCamera("/imsee/image/right/image_rect_raw", 1, true);
     m_disparity_publisher =
-        it_imsee.advertiseCamera("/imsee/disparity", 1, true);
-    m_depth_publisher = it_imsee.advertiseCamera("/imsee/depth", 1, true);
+        it_imsee.advertiseCamera("/imsee/disparity/image_raw", 1, true);
+    m_depth_publisher = it_imsee.advertiseCamera("/imsee/depth/image_raw", 1, true);
 
     m_pointcloud_publisher =
         nh_.advertise<sensor_msgs::PointCloud2>("/imsee/points", 1, true);
-    m_imu_publisher = nh_.advertise<sensor_msgs::Imu>("/imsee/imu", 100);
+    m_imu_publisher = nh_.advertise<sensor_msgs::Imu>("/imsee/imu/data_raw", 100);
     if (m_pSDK) {
       std::cout << "Already Exist" << std::endl;
     } else if (!m_pSDK) {
@@ -368,7 +386,7 @@ public:
       MRCONFIG config = {0};
       RESOLUTION res;
       config.bSlam = false;
-      int index;
+      int index = 0;
 
       nh_.getParam("/indemind_node/resolution_index", index);
       nh_.getParam("/indemind_node/framerate", config.imgFrequency);
@@ -390,11 +408,23 @@ public:
       }
       m_pSDK->Init(config);
 
+      auto info = m_pSDK->GetModuleInfo();
+      auto param = m_pSDK->GetModuleParams();
+
+      std::cout << "Module info: " << std::endl;
+      info.printInfo();
+      std::cout << "Left param: " << std::endl;
+      param._left_camera[res].printInfo();
+      std::cout << "Right param: " << std::endl;
+      param._right_camera[res].printInfo();
+      std::cout << "Imu param: " << std::endl;
+      param._imu.printInfo();
+
       PublishStaticTransforms();
       // m_pSDK->RegistModuleCameraCallback(SdkCameraCallBack, NULL);
 
       g_params = m_pSDK->GetModuleParams();
-      LoadCameraInfo(g_params._left_camera[res]);
+      LoadCameraInfo(g_params._left_camera[res], g_params._right_camera[res]);
       m_pSDK->RegistImgCallback([&](double time, cv::Mat left, cv::Mat right) {
         if (!left.empty() && !right.empty()) {
           publishImages(time, left, right);
@@ -409,7 +439,7 @@ public:
 
       // m_pSDK->RegistDetectorCallback([&](indem::DetectorInfo info) {});
 
-      // LoadCameraInfo(g_params._left_camera[indem::RESOLUTION::RES_640X400]);
+      // LoadCameraInfo(g_params._left_camera[indem::RESOLUTION::RES_640X400], g_params._right_camera[indem::RESOLUTION::RES_640X400]);
 
       /*
             if (m_pSDK->EnablePointProcessor()) {
@@ -445,7 +475,8 @@ private:
   ros::Publisher m_pointcloud_publisher;
   ros::Publisher m_imu_publisher;
   tf2_ros::StaticTransformBroadcaster m_static_tf_broadcaster;
-  sensor_msgs::CameraInfoPtr camera_info_prt;
+  sensor_msgs::CameraInfoPtr left_camera_info_prt;
+  sensor_msgs::CameraInfoPtr right_camera_info_prt;
 };
 } // namespace imsee
 
