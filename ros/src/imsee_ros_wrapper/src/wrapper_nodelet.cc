@@ -406,7 +406,11 @@ public:
         res = RESOLUTION::RES_640X400;
         break;
       }
-      m_pSDK->Init(config);
+      bool ok = m_pSDK->Init(config);
+      if (!ok) {
+        NODELET_FATAL("fail to load module");
+        throw std::runtime_error("initialiization failed: fail to load module");
+      }
 
       auto info = m_pSDK->GetModuleInfo();
       auto param = m_pSDK->GetModuleParams();
