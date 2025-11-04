@@ -35,9 +35,11 @@ public:
 
   ~ROSWrapperNodelet() {
     if (m_pSDK) {
+      std::cout << "release SDK..." << std::endl;
       m_pSDK->Release();
       delete m_pSDK;
       m_pSDK = NULL;
+      std::cout << "success for releasing SDK" << std::endl;
     }
   }
 
@@ -58,6 +60,7 @@ public:
 
   void LoadCameraInfo(CameraParameter left_param, CameraParameter right_param) {
     sensor_msgs::CameraInfo *left_camera_info = new sensor_msgs::CameraInfo();
+    left_camera_info->header.frame_id = "camera_left_frame";
     left_camera_info->width = left_param._width;
     left_camera_info->height = left_param._height;
     left_camera_info->distortion_model = "fisheye";
@@ -76,6 +79,7 @@ public:
     left_camera_info_prt = sensor_msgs::CameraInfoPtr(left_camera_info);
 
     sensor_msgs::CameraInfo *right_camera_info = new sensor_msgs::CameraInfo();
+    right_camera_info->header.frame_id = "camera_right_frame";
     right_camera_info->width = right_param._width;
     right_camera_info->height = right_param._height;
     right_camera_info->distortion_model = "fisheye";
