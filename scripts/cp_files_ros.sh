@@ -15,12 +15,11 @@
 
 BASE_DIR=$(cd "$(dirname "$0")" && pwd)
 PROJ_DIR=$BASE_DIR/..
-WRAPPER_OUTPUT_DIR=$ROS_WORKSPACE/devel/lib # export to our own export dir
+WRAPPER_OUTPUT_DIR=$PROJ_DIR/ros/devel/lib/imsee_ros_wrapper
 DRIVER_BASE_DIR=$PROJ_DIR/src/driver/lib
 DETECTOR_BASE_DIR=$PROJ_DIR/src/detector
 MNN_CONFIG_DIR=$DETECTOR_BASE_DIR/config
 MNN_LIB_BASE_DIR=$DETECTOR_BASE_DIR/lib
-MNN_LIB_DIR=$$ROS_WORKSPACE/src/imsee/MNN/build # manually set MNN lib dir
 
 # check host arch
 HOST_ARCH=$(uname -m)
