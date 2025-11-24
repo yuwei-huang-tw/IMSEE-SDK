@@ -82,7 +82,7 @@ endif ()
 LIST(APPEND CMAKE_MODULE_PATH cmake)
 
 
-find_package(OpenCV REQUIRED)
+find_package(OpenCV 3.4.3 REQUIRED)
 
 # targets
 
